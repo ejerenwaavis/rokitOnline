@@ -14,17 +14,19 @@ const enquirySchema = z.object({
     timing: z.string().trim().max(300).optional(),
   }).optional(),
   consent: z.literal(true),
-  file: z.object({
-    name: z.string().trim().min(1).max(180),
-    type: z.enum(["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]),
-    base64: z.string().max(14_000_000),
-  }).optional(),
+  file: z.any().optional(),
   website: z.string().optional(),
   _formLoadedAt: z.number().optional(),
 }).superRefine((value, ctx) => {
-  if (value.route === "build-my-brief" && !value.discovery) ctx.addIssue({ code: "custom", message: "Discovery answers are required.", path: ["discovery"] });
-  if (value.route === "know-what-i-need" && (value.projectDetails ?? "").length < 10) ctx.addIssue({ code: "custom", message: "Please add at least 10 characters of project detail.", path: ["projectDetails"] });
-  if (value.route === "send-my-brief" && !value.file) ctx.addIssue({ code: "custom", message: "Please attach your brief, specification or ToR.", path: ["file"] });
+  if (value.route === "build-my-brief" && !value.discovery) {
+    ctx.addIssue({ code: "custom", message: "Discovery answers are required.", path: ["discovery"] });
+  }
+  if (value.route === "know-what-i-need" && (value.projectDetails ?? "").length < 10) {
+    ctx.addIssue({ code: "custom", message: "Please add at least 10 characters of project detail.", path: ["projectDetails"] });
+  }
+  if (value.route === "send-my-brief" && !(value.file instanceof File)) {
+    ctx.addIssue({ code: "custom", message: "Please attach your brief, specification or ToR.", path: ["file"] });
+  }
 });
 
 export async function submitEnquiry({ data }: { data: z.infer<typeof enquirySchema> }) {
@@ -43,21 +45,42 @@ export async function submitEnquiry({ data }: { data: z.infer<typeof enquirySche
         .slice(0, 5000)
     : (parsed.projectDetails && parsed.projectDetails.length >= 10
         ? parsed.projectDetails
-        : `Document submitted: ${parsed.file?.name ?? "brief"}${parsed.projectDetails ? ` — ${parsed.projectDetails}` : ""}`
+        : `Document submitted: ${parsed.file instanceof File ? parsed.file.name : "brief"}${parsed.projectDetails ? ` — ${parsed.projectDetails}` : ""}`
       ).slice(0, 5000);
+
+  // Always submit multipart/form-data when a binary file is attached (Route 03: send-my-brief)
+  // Structured fields and discoveryAnswers are saved strictly in MongoDB (never uploaded to Cloudinary).
+  const formData = new FormData();
+  formData.append("name", parsed.name);
+  formData.append("email", parsed.email);
+  if (parsed.organisation) {
+    formData.append("organisation", parsed.organisation);
+    formData.append("phone", parsed.organisation);
+  }
+  formData.append("route", parsed.route);
+  formData.append("serviceType", parsed.route);
+  formData.append("projectDescription", projectDetails);
+  if (d) {
+    formData.append("discoveryAnswers", JSON.stringify(d));
+  }
+  if (parsed.website) {
+    formData.append("website", parsed.website);
+  }
+  if (parsed._formLoadedAt) {
+    formData.append("_formLoadedAt", String(parsed._formLoadedAt));
+  }
+  if (parsed.file instanceof File) {
+    formData.append("files", parsed.file);
+  }
+
+  const token = typeof window !== "undefined" ? localStorage.getItem("rokit_token") : null;
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
 
   const response = await fetch("/api/quotes", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      name: parsed.name,
-      email: parsed.email,
-      phone: parsed.organisation || "N/A",
-      serviceType: parsed.route,
-      projectDescription: projectDetails,
-      website: parsed.website || "",
-      _formLoadedAt: parsed._formLoadedAt,
-    }),
+    headers,
+    body: formData,
   });
 
   if (!response.ok) {

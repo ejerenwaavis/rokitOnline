@@ -6,6 +6,17 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   password: { type: String, required: true, minlength: 6 },
   phone: { type: String, trim: true },
+  organisation: { type: String, trim: true },
+  jobTitle: { type: String, trim: true },
+  billingAddress: {
+    street: { type: String, trim: true },
+    city: { type: String, trim: true },
+    country: { type: String, trim: true },
+  },
+  notificationPrefs: {
+    emailUpdates: { type: Boolean, default: true },
+    orderAlerts: { type: Boolean, default: true },
+  },
   role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
   status: { type: String, enum: ['active', 'suspended'], default: 'active' },
   avatarUrl: { type: String },

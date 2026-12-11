@@ -52,7 +52,7 @@ async function initOidcProvider(customIssuer = null) {
     claims: {
       openid: ['sub'],
       email: ['email', 'email_verified'],
-      profile: ['name', 'picture', 'locale', 'status']
+      profile: ['name', 'picture', 'locale', 'status', 'organisation', 'job_title']
     },
     conformIdTokenClaims: false,
     ttl: {
@@ -84,7 +84,9 @@ async function initOidcProvider(customIssuer = null) {
             name: user.name,
             picture: user.avatarUrl || null,
             locale: 'en',
-            status: user.status || 'active'
+            status: user.status || 'active',
+            organisation: user.organisation || '',
+            job_title: user.jobTitle || ''
           };
         }
       };

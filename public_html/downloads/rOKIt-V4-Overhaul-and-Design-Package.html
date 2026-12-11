@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>rOKIt V4 Overhaul & Design System Package</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --night: #141414;
+      --surface: #222222;
+      --paper: #F4F0E6;
+      --signal: #F76B15;
+      --neutral: #9C9A94;
+      --border-dark: rgba(244, 240, 230, 0.16);
+      --border-light: rgba(20, 20, 20, 0.18);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--night);
+      color: var(--paper);
+      font-family: "IBM Plex Sans", system-ui, sans-serif;
+      font-weight: 400;
+      line-height: 1.65;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 3.5rem 1.75rem; }
+    .paper-band { background: var(--paper); color: var(--night); }
+    .surface-band { background: var(--surface); border-top: 1px solid var(--border-dark); border-bottom: 1px solid var(--border-dark); }
+    .eyebrow {
+      display: flex; align-items: center; gap: 0.75rem;
+      font-size: 0.6875rem; text-transform: uppercase; color: var(--neutral);
+      margin: 0 0 1.25rem 0;
+    }
+    .eyebrow::before { content: ""; width: 2rem; height: 1px; background: var(--signal); flex: none; }
+    .paper-band .eyebrow { color: rgba(20, 20, 20, 0.6); }
+    h1 {
+      font-family: "Libre Baskerville", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(2.5rem, 6vw, 4.75rem);
+      line-height: 1.02;
+      margin: 0 0 1.25rem 0;
+    }
+    h2 {
+      font-family: "Libre Baskerville", Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(1.65rem, 3.2vw, 2.5rem);
+      line-height: 1.18;
+      margin: 2.25rem 0 1rem 0;
+    }
+    h3 {
+      font-family: "Libre Baskerville", Georgia, serif;
+      font-weight: 400;
+      font-size: 1.25rem;
+      margin: 1.5rem 0 0.5rem 0;
+    }
+    .signal { color: var(--signal); }
+    .muted { color: var(--neutral); }
+    .paper-band .muted { color: rgba(20, 20, 20, 0.68); }
+    .callout {
+      border-left: 2px solid var(--signal);
+      padding: 1rem 1.25rem;
+      background: rgba(247, 107, 21, 0.08);
+      margin: 1.5rem 0;
+    }
+    .paper-band .callout { background: rgba(20, 20, 20, 0.05); }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      min-height: 44px; padding: 0 1.25rem; font-size: 0.75rem;
+      text-transform: uppercase; text-decoration: none; cursor: pointer;
+      border: 1px solid var(--signal); background: var(--signal); color: var(--night);
+      font-weight: 600; font-family: inherit;
+    }
+    .btn-outline {
+      background: transparent; color: var(--paper); border-color: rgba(244, 240, 230, 0.3); font-weight: 500;
+    }
+    table { width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.875rem; }
+    th, td { text-align: left; padding: 0.85rem 0.9rem; border-bottom: 1px solid var(--border-dark); vertical-align: top; }
+    .paper-band th, .paper-band td { border-bottom-color: var(--border-light); }
+    th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--neutral); }
+    .paper-band th { color: rgba(20, 20, 20, 0.6); }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82em; background: rgba(244,240,230,0.08); padding: 0.15rem 0.35rem; }
+    .paper-band code { background: rgba(20,20,20,0.08); }
+    .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+    .swatch { border: 1px solid var(--border-light); background: #fff; color: var(--night); }
+    .swatch-box { height: 76px; border-bottom: 1px solid var(--border-light); }
+    .swatch-info { padding: 0.85rem; font-size: 0.8rem; }
+    .swatch-info strong { display: block; font-size: 0.9rem; margin-bottom: 0.25rem; }
+    ul { padding-left: 1.25rem; }
+    li { margin-bottom: 0.45rem; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; color: #141414; }
+      .surface-band { background: #f8f6f1; color: #141414; }
+    }
+  </style>
+</head>
+<body>
+  <header class="container">
+    <p class="eyebrow">rOKIt Media · Team Handoff Packet</p>
+    <h1>rOKIt V4 Overhaul &amp; <span class="signal">Design System.</span></h1>
+    <p class="muted" style="max-width: 62ch;">
+      Complete project update, backend/MongoDB connection roadmap, profile &amp; portal adaptation plan, and exact V4 design system specification package for team review.
+    </p>
+    <div class="callout">
+      <strong>Live Environment Separation (Verified):</strong><br />
+      • <strong>Main Production (<code>https://rokitonline.com</code>)</strong>: Restored to stable <strong>V3</strong> (<code>main</code> / <code>b33e299</code>). Safe and live.<br />
+      • <strong>V4 Staging (<code>https://v4.rokitonline.com</code>)</strong>: Running <strong>V4</strong> (<code>redesign/new-look</code> / <code>7aa81f3</code>). Isolated for development &amp; QA.
+    </div>
+    <div class="actions no-print">
+      <a class="btn" href="/downloads/rOKIt-V4-Overhaul-and-Design-Package.md" download>Download Markdown (.md)</a>
+      <button class="btn btn-outline" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </header>
+
+  <section class="surface-band">
+    <div class="container">
+      <p class="eyebrow">Part 1 · Status &amp; Roadmap</p>
+      <h2>1. What We Have Done</h2>
+      <table>
+        <thead><tr><th>Area</th><th>Completed Implementation</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1:1 Lovable V7 Frontend</strong></td><td>Upgraded <code>client/</code> to Tailwind CSS v4. Ported all 16 public routes (<code>/</code>, <code>/about</code>, <code>/what-we-do</code>, all 5 <code>/services/*</code>, <code>/work</code>, <code>/work/:slug</code>, <code>/ideas</code>, <code>/ideas/:slug</code>, <code>/tools</code>, <code>/lab</code>, <code>/shop</code>, <code>/start-a-project</code>), interactive canvases, and 1920×800 ROKIT footer/header logo canvas.</td></tr>
+          <tr><td><strong>Navbar Auth Control</strong></td><td>Added architectural <code>[ User | Sign in ]</code> / <code>[ User | Name ▾ ]</code> control in <code>rokit-site-header.tsx</code> with dropdown links to Client Portal, Admin Panel, and Sign Out.</td></tr>
+          <tr><td><strong>Auth &amp; Client Portal</strong></td><td>Restyled Login (with Admin MFA), Register, Forgot/Reset Password, and <code>/portal</code> Dashboard in V4 dark theme. Fixed Quick Actions <code>+</code> button alignment and API <code>/api</code> proxy routing.</td></tr>
+          <tr><td><strong>Admin Panel Contrast &amp; Bulk Tools</strong></td><td>Fixed light-text-on-white contrast in <code>AdminLayout.jsx</code>. Added row checkboxes, <strong>Select Suspected Bots</strong>, <strong>Bulk Delete</strong>, and <strong>Bulk Status Update</strong> across Customers, Job Orders, Quotations, Design Briefs, and Contact Messages (admin accounts protected from deletion).</td></tr>
+          <tr><td><strong>Sitewide Anti-Bot Protection</strong></td><td>Deployed <code>server/src/middleware/antiBot.js</code> (rate limiter, honeypot fields, sub-1.2s timing trap, dotted-Gmail &amp; consonant-cluster/random-token heuristics) across <code>/api/auth/register</code>, <code>/api/auth/forgot-password</code>, <code>/api/quotes</code>, <code>/api/contact</code>, <code>/api/orders</code>, and <code>/api/designs</code>.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>2. Connections Still Needed Before Full Launch</h2>
+      <table>
+        <thead><tr><th>V4 Page / Resource</th><th>Current State</th><th>Required Connection</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Made by rOKIt (<code>/work</code>, <code>/work/:slug</code>)</strong></td><td>Static <code>work-projects.ts</code></td><td>Connect to <code>GET /api/portfolio</code> &amp; <code>GET /api/portfolio/:idOrSlug</code> (with static fallback).</td></tr>
+          <tr><td><strong>Ideas (<code>/ideas</code>, <code>/ideas/:slug</code>)</strong></td><td>Static <code>ideas-content.ts</code></td><td>Connect to <code>GET /api/tutorials</code> &amp; <code>GET /api/tutorials/:slug</code> so Admin Tutorials publish live to Ideas.</td></tr>
+          <tr><td><strong>Shop (<code>/shop</code>)</strong></td><td>Static <code>shop-products.ts</code></td><td>Connect to new <code>/api/shop</code> endpoint + wire CTA to pre-fill <code>/portal/orders/new</code> or <code>/start-a-project</code>.</td></tr>
+          <tr><td><strong>Start a Project (<code>/start-a-project</code>)</strong></td><td>Posts JSON to <code>/api/quotes</code></td><td><strong>Critical:</strong> Switch Route 03 brief uploads to <code>FormData</code> (<code>multipart/form-data</code>) for Cloudinary storage &amp; relax <code>Quotation.serviceType</code> enum.</td></tr>
+          <tr><td><strong>Services &amp; Clients</strong></td><td>Static editorial files</td><td>Optional hydration from <code>GET /api/services</code> and <code>GET /api/clients</code>.</td></tr>
+          <tr><td><strong>Tools (<code>/tools</code>)</strong></td><td>Static showcase</td><td>Link directly to live <code>/photo-enhancer</code> (<code>POST /api/enhance-photo</code>).</td></tr>
+          <tr><td><strong>Live Bot Purge</strong></td><td>Tools ready on <code>v4</code></td><td>Run <strong>Select Suspected Bots → Delete Selected</strong> in Admin Customers, Quotations &amp; Messages to purge ~540 spam DB records.</td></tr>
+        </tbody>
+      </table>
+
+      <h2>3. MongoDB Schema Changes Required</h2>
+      <ul>
+        <li><strong><code>Quotation.js</code> (High Priority):</strong> Relax <code>serviceType</code> from strict V3 enum to <code>String</code> (so V4 routes <code>know-what-i-need</code>, <code>build-my-brief</code>, <code>send-my-brief</code> save cleanly); add <code>organisation</code>, <code>route</code>, and structured <code>discoveryAnswers { problem, people, change, existing, timing }</code>; align <code>status</code> enum to <code>['new','pending','reviewing','reviewed','quoted','accepted','declined']</code>.</li>
+        <li><strong><code>Portfolio.js</code>:</strong> Add <code>slug</code> (unique, sparse), <code>subtitle</code>, <code>summary</code>, <code>discipline</code>, <code>outcome</code>, <code>year</code>, and <code>showOnHomepage</code> (Boolean) to power <code>/work/:slug</code> and the 6-card homepage grid.</li>
+        <li><strong><code>Tutorial.js</code>:</strong> Expand/relax <code>category</code> enum to include V4 Ideas categories (<code>brand</code>, <code>digital</code>, <code>communication</code>, <code>production</code>, <code>strategy</code>, <code>thinking</code>); add <code>readTime</code>, <code>featured</code>, and <code>keyTakeaways: [String]</code>.</li>
+        <li><strong><code>User.js</code>:</strong> Add <code>organisation</code>, <code>jobTitle</code>, <code>billingAddress { street, city, country }</code>, and <code>notificationPrefs { emailUpdates, orderAlerts }</code> for Client Profile management.</li>
+        <li><strong><code>ShopProduct.js</code> (Optional New Model):</strong> <code>name</code>, <code>slug</code>, <code>category</code>, <code>description</code>, <code>image</code>, <code>minOrderQty</code>, <code>startingPrice</code>, <code>specs[]</code>, <code>active</code>, <code>displayOrder</code>.</li>
+      </ul>
+
+      <h2>4. Color Scheme &amp; Profile / Portal Adaptation Plan</h2>
+      <ul>
+        <li><strong>Public Site (16 routes):</strong> Keep 100% V4 Dark/Paper Editorial untouched.</li>
+        <li><strong>Client Portal &amp; Profile:</strong> Move legacy action pages (<code>/portal/orders/new</code>, <code>/portal/orders/:id</code>, <code>/portal/designs/new</code>, <code>/solutions/*</code>) out of V3 <code>MainLayout</code> into <code>V4Layout</code>. Restyle forms to <code>--night</code> / <code>--surface</code> / <code>--paper</code> / <code>--signal</code> and add <code>/portal/profile</code> for account settings.</li>
+        <li><strong>Admin Panel (<code>/admin/*</code>):</strong> Retain high-contrast light tables for operational speed, optionally aligning sidebar to <code>#141414</code>, primary accent to <code>#F76B15</code>, and sharp <code>0px</code> borders.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="paper-band">
+    <div class="container">
+      <p class="eyebrow">Part 2 · Exact Design Profile &amp; Theme Package</p>
+      <h2>V4 Color Palette &amp; Accent Tokens</h2>
+      <div class="swatches">
+        <div class="swatch">
+          <div class="swatch-box" style="background:#141414;"></div>
+          <div class="swatch-info"><strong>Night (Primary Canvas)</strong><code>#141414</code><br /><code>oklch(0.192 0 0)</code><br /><code>--night</code> / <code>bg-night</code></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-box" style="background:#222222;"></div>
+          <div class="swatch-info"><strong>Surface (Elevated Dark)</strong><code>#222222</code><br /><code>oklch(0.254 0 0)</code><br /><code>--surface</code> / <code>bg-surface</code></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-box" style="background:#F4F0E6;"></div>
+          <div class="swatch-info"><strong>Paper (Light Editorial)</strong><code>#F4F0E6</code><br /><code>oklch(0.957 0.013 86.8)</code><br /><code>--paper</code> / <code>bg-paper</code></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-box" style="background:#F76B15;"></div>
+          <div class="swatch-info"><strong>Signal (Primary Accent)</strong><code>#F76B15</code><br /><code>oklch(0.704 0.192 47.1)</code><br /><code>--signal</code> / <code>text-signal</code></div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-box" style="background:#9C9A94;"></div>
+          <div class="swatch-info"><strong>Neutral (Muted Stone)</strong><code>#9C9A94</code><br /><code>oklch(0.691 0.005 91.5)</code><br /><code>--neutral</code> / <code>text-neutral</code></div>
+        </div>
+      </div>
+
+      <h2>Exact Typography Specification (H1, Headings &amp; Body)</h2>
+      <div class="callout">
+        <strong>CRITICAL V4 TYPOGRAPHY RULE:</strong> Never use <code>font-bold</code> (700) or <code>font-black</code> (900) on V4 <code>H1</code> or <code>H2</code> headings. The signature rOKIt V4 identity comes from <strong>Libre Baskerville at weight <code>400</code> (Regular)</strong> with dramatic responsive scale and tight line-height (<code>0.94</code>–<code>1.05</code>).
+      </div>
+      <table>
+        <thead><tr><th>Element</th><th>Font Family</th><th>Weight / Boldness</th><th>Size / Clamp</th><th>Line Height</th><th>Color &amp; Notes</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Homepage Hero <code>H1</code></strong></td><td><code>"Libre Baskerville", Georgia, serif</code></td><td><strong>400 (Regular)</strong></td><td><code>clamp(3.6rem, 8.7vw, 8rem)</code> (~58px–128px)</td><td><code>0.94</code></td><td><code>#F4F0E6</code> (<code>text-paper</code>), accent word in <code>#F76B15</code> (<code>text-signal</code>), <code>max-w-[10ch]</code></td></tr>
+          <tr><td><strong>Interior Page <code>H1</code></strong></td><td><code>"Libre Baskerville", Georgia, serif</code></td><td><strong>400 (Regular)</strong></td><td><code>2.25rem</code> → <code>clamp(3.2rem, 8vw, 7rem)</code></td><td><code>1.0</code></td><td><code>#F4F0E6</code>, <code>max-w-[15ch]</code></td></tr>
+          <tr><td><strong>Portal / Auth <code>H1</code></strong></td><td><code>"Libre Baskerville", Georgia, serif</code></td><td><strong>400 (Regular)</strong></td><td><code>1.875rem</code> → <code>3rem</code> (30px–48px)</td><td><code>1.15</code></td><td><code>#F4F0E6</code></td></tr>
+          <tr><td><strong>Section <code>H2</code></strong></td><td><code>"Libre Baskerville", Georgia, serif</code></td><td><strong>400 (Regular)</strong></td><td><code>1.875rem</code> → <code>3rem</code> (Closing: <code>clamp(3rem,6vw,5.75rem)</code>)</td><td><code>1.15–1.25</code></td><td><code>text-paper</code> on dark; <code>text-night</code> on light</td></tr>
+          <tr><td><strong>Body Font (<code>body</code>, <code>p</code>)</strong></td><td><code>"IBM Plex Sans", system-ui, sans-serif</code></td><td><strong>400 (Regular)</strong></td><td><code>16px</code> lead / <code>14px</code> secondary / <code>18px</code> hero intro</td><td><code>1.6–1.65</code></td><td><code>text-paper/70</code> or <code>text-neutral</code> on dark; <code>text-night/70</code> on paper; <code>letter-spacing: 0</code></td></tr>
+          <tr><td><strong>Eyebrow (<code>.section-label</code>)</strong></td><td><code>"IBM Plex Sans", system-ui, sans-serif</code></td><td><strong>400 (Regular)</strong></td><td><code>11px</code> (<code>0.6875rem</code>) UPPERCASE</td><td><code>1.4</code></td><td><code>#9C9A94</code> with <code>32px × 1px</code> <code>#F76B15</code> rule before</td></tr>
+          <tr><td><strong>Buttons / Action Links</strong></td><td><code>"IBM Plex Sans", system-ui, sans-serif</code></td><td><strong>500–600 (Medium/SemiBold)</strong></td><td><code>12px</code> (<code>0.75rem</code>)</td><td><code>1.2</code></td><td><code>min-h-11</code> (44px) or <code>min-h-12</code> (48px); strictly <code>0px</code> border-radius</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Structural &amp; Architectural Rules</h2>
+      <ul>
+        <li><strong>Border Radius:</strong> Strictly <code>0px</code> (<code>--radius: 0rem</code>) on all buttons, cards, inputs, and image frames.</li>
+        <li><strong>Grid &amp; Container:</strong> Max width <code>1320px</code> (<code>82.5rem</code>), horizontal gutter <code>clamp(1.25rem, 4vw, 3.75rem)</code>, section padding <code>clamp(4rem, 8vw, 7.5rem)</code>, 12-column grid.</li>
+        <li><strong>Hairline Dividers:</strong> <code>1px solid rgba(244,240,230,0.15)</code> on dark surfaces; <code>1px solid rgba(20,20,20,0.20)</code> on paper surfaces; <code>2px solid #F76B15</code> left accent border on editorial callouts.</li>
+        <li><strong>Motion Easing:</strong> <code>cubic-bezier(.22, .61, .36, 1)</code> for upward <code>rise</code> (650ms) and clip-path <code>image-reveal</code> (1000ms), with full <code>prefers-reduced-motion</code> support.</li>
+      </ul>
+    </div>
+  </section>
+</body>
+</html>

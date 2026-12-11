@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ShoppingBag, FileText, Paintbrush, Plus, ArrowRight } from 'lucide-react';
+import { ShoppingBag, FileText, Paintbrush, Plus, ArrowRight, Settings } from 'lucide-react';
 import api from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import StatusBadge from '../../components/ui/StatusBadge';
@@ -50,14 +50,23 @@ export default function PortalDashboard() {
 
       <div className="font-v4-body text-paper py-16 px-gutter max-w-site mx-auto space-y-12">
         {/* Header */}
-        <div className="border-b border-paper/15 pb-8">
-          <p className="v4-section-label">Client Portal</p>
-          <h1 className="mt-3 font-v4-display text-4xl md:text-5xl text-paper">
-            Welcome back, {user?.name?.split(' ')?.[0] ?? 'there'}.
-          </h1>
-          <p className="mt-3 text-sm text-paper/70 font-mono">
-            Active session: {user?.email} · Manage your briefs and production stages.
-          </p>
+        <div className="border-b border-paper/15 pb-8 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="v4-section-label">Client Portal</p>
+            <h1 className="mt-3 font-v4-display text-4xl md:text-5xl text-paper">
+              Welcome back, {user?.name?.split(' ')?.[0] ?? 'there'}.
+            </h1>
+            <p className="mt-3 text-sm text-paper/70 font-mono">
+              Active session: {user?.email} · Manage your briefs and production stages.
+            </p>
+          </div>
+          <Link
+            to="/portal/profile"
+            className="action-link min-h-11 border border-paper/25 px-5 text-xs uppercase tracking-wider text-paper hover:border-signal hover:text-signal transition-colors"
+          >
+            <Settings size={15} className="shrink-0 text-signal" />
+            <span>Profile &amp; Settings</span>
+          </Link>
         </div>
 
         {/* Overview Stats */}

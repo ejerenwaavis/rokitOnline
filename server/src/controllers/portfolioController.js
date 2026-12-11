@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Portfolio = require('../models/Portfolio');
 const Project = require('../models/Project');
 const { syncProjectToPortfolio } = require('../utils/portfolioSync');
@@ -19,6 +20,10 @@ const getPortfolio = async (req, res) => {
 
     const filter = {};
     if (req.query.category) filter.category = req.query.category;
+    if (req.query.discipline) filter.discipline = req.query.discipline;
+    if (req.query.homepage === 'true') {
+      filter.$or = [{ showOnHomepage: true }, { featured: true }];
+    }
     const items = await Portfolio.find(filter).sort({ displayOrder: 1, createdAt: -1 });
     res.json(items);
   } catch (err) {
@@ -28,7 +33,11 @@ const getPortfolio = async (req, res) => {
 
 const getFeatured = async (req, res) => {
   try {
-    const items = await Portfolio.find({ featured: true }).limit(6).sort({ displayOrder: 1 });
+    const items = await Portfolio.find({
+      $or: [{ showOnHomepage: true }, { featured: true }],
+    })
+      .limit(6)
+      .sort({ displayOrder: 1, createdAt: -1 });
     res.json(items);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -37,7 +46,14 @@ const getFeatured = async (req, res) => {
 
 const getPortfolioById = async (req, res) => {
   try {
-    const item = await Portfolio.findById(req.params.id);
+    const idOrSlug = req.params.id;
+    let item = null;
+    if (mongoose.Types.ObjectId.isValid(idOrSlug)) {
+      item = await Portfolio.findById(idOrSlug);
+    }
+    if (!item) {
+      item = await Portfolio.findOne({ slug: idOrSlug });
+    }
     if (!item) return res.status(404).json({ message: 'Portfolio item not found' });
     res.json(item);
   } catch (err) {
@@ -48,15 +64,15 @@ const getPortfolioById = async (req, res) => {
 const createPortfolioItem = async (req, res) => {
   try {
     const data = { ...req.body };
-    // Parse comma-separated tags into an array
     if (typeof data.tags === 'string') {
-      data.tags = data.tags.split(',').map(t => t.trim()).filter(Boolean);
+      data.tags = data.tags.split(',').map((t) => t.trim()).filter(Boolean);
     }
-    // featured arrives as a string from FormData
     if (data.featured !== undefined) {
       data.featured = data.featured === 'true' || data.featured === true;
     }
-    // milestones and obstacles arrive as JSON strings from FormData
+    if (data.showOnHomepage !== undefined) {
+      data.showOnHomepage = data.showOnHomepage === 'true' || data.showOnHomepage === true;
+    }
     if (typeof data.milestones === 'string') {
       try { data.milestones = JSON.parse(data.milestones); } catch { data.milestones = []; }
     }
@@ -81,6 +97,12 @@ const createPortfolioItem = async (req, res) => {
 const updatePortfolioItem = async (req, res) => {
   try {
     const data = { ...req.body };
+    if (data.featured !== undefined) {
+      data.featured = data.featured === 'true' || data.featured === true;
+    }
+    if (data.showOnHomepage !== undefined) {
+      data.showOnHomepage = data.showOnHomepage === 'true' || data.showOnHomepage === true;
+    }
     if (typeof data.milestones === 'string') {
       try { data.milestones = JSON.parse(data.milestones); } catch { data.milestones = []; }
     }
@@ -113,4 +135,12 @@ const uploadStepImage = async (req, res) => {
   }
 };
 
-module.exports = { getPortfolio, getFeatured, getPortfolioById, createPortfolioItem, updatePortfolioItem, deletePortfolioItem, uploadStepImage };
+module.exports = {
+  getPortfolio,
+  getFeatured,
+  getPortfolioById,
+  createPortfolioItem,
+  updatePortfolioItem,
+  deletePortfolioItem,
+  uploadStepImage,
+};

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import toast from 'react-hot-toast';
@@ -18,7 +19,6 @@ const serviceTypes = [
   { value: 'other', label: 'Other' },
 ];
 
-// Step 3: Stripe Payment form
 function PaymentStep({ onSuccess }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -41,9 +41,13 @@ function PaymentStep({ onSuccess }) {
   };
 
   return (
-    <form onSubmit={handlePay} className="space-y-6">
+    <form onSubmit={handlePay} className="space-y-6 bg-paper p-6 text-night">
       <PaymentElement />
-      <button type="submit" disabled={!stripe || paying} className="btn-primary w-full justify-center">
+      <button
+        type="submit"
+        disabled={!stripe || paying}
+        className="action-link min-h-12 w-full bg-signal px-6 font-semibold text-night hover:bg-night hover:text-paper disabled:opacity-50"
+      >
         {paying ? 'Processing…' : 'Pay Deposit & Confirm Order'}
       </button>
     </form>
@@ -56,7 +60,7 @@ export default function NewOrder() {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({
     serviceType: searchParams.get('serviceType') || '',
-    description: searchParams.get('project') ? `Similar project to: ${searchParams.get('project')}` : '',
+    description: searchParams.get('project') ? `Project / Product: ${searchParams.get('project')}` : '',
     specs: { width: '', height: '', quantity: '', material: '' },
     depositAmount: '',
     totalAmount: '',
@@ -66,13 +70,13 @@ export default function NewOrder() {
   const [, setOrderId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const handleChange = e => setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));
-  const handleSpec = e => setForm(prev => ({ ...prev, specs: { ...prev.specs, [e.target.name]: e.target.value } }));
+  const handleChange = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  const handleSpec = (e) => setForm((prev) => ({ ...prev, specs: { ...prev.specs, [e.target.name]: e.target.value } }));
 
   const handleNext = () => {
     if (step === 1 && !form.serviceType) { toast.error('Please select a service type.'); return; }
     if (step === 2 && !form.description) { toast.error('Please describe your project.'); return; }
-    setStep(s => s + 1);
+    setStep((s) => s + 1);
   };
 
   const handleSubmitOrder = async () => {
@@ -84,7 +88,7 @@ export default function NewOrder() {
       data.append('specs', JSON.stringify(form.specs));
       if (form.depositAmount) data.append('depositAmount', form.depositAmount);
       if (form.totalAmount) data.append('totalAmount', form.totalAmount);
-      files.forEach(f => data.append('files', f));
+      files.forEach((f) => data.append('files', f));
 
       const res = await api.post('/orders', data, { headers: { 'Content-Type': 'multipart/form-data' } });
       setOrderId(res.data.order._id);
@@ -111,115 +115,185 @@ export default function NewOrder() {
 
   return (
     <>
-      <Helmet><title>New Job Order – Rokit Media</title></Helmet>
-      <div className="pt-24 pb-6 px-6 max-w-2xl mx-auto">
-        <h1 className="text-3xl font-black text-rokit-dark mb-2">New Job Order</h1>
-        <p className="text-rokit-body mb-8">Fill in the details below to submit your print or design job.</p>
-
-        {/* Step indicator */}
-        <div className="flex items-center gap-2 mb-10">
-          {steps.map((label, i) => (
-            <div key={label} className="flex items-center gap-2 flex-1">
-              <div className={`w-8 h-8 shrink-0 flex items-center justify-center text-sm font-black rounded-full ${step === i + 1 ? 'bg-rokit-orange text-white' : step > i + 1 ? 'bg-rokit-green text-white' : 'bg-gray-200 text-gray-400'}`}>
-                {i + 1}
-              </div>
-              <span className={`text-xs font-semibold hidden sm:block ${step === i + 1 ? 'text-rokit-orange' : 'text-gray-400'}`}>{label}</span>
-              {i < steps.length - 1 && <div className="flex-1 h-px bg-gray-200" />}
-            </div>
-          ))}
+      <Helmet><title>New Job Order — rOKIt</title></Helmet>
+      <div className="font-body text-paper py-16 px-gutter max-w-3xl mx-auto space-y-10">
+        <div className="border-b border-paper/15 pb-8">
+          <Link to="/portal" className="action-link min-h-11 text-signal hover:text-paper mb-6">
+            <ArrowLeft className="size-4" aria-hidden="true" /> Back to Client Portal
+          </Link>
+          <p className="section-label">Direct Production Order</p>
+          <h1 className="mt-4 font-display text-4xl md:text-5xl text-paper">New Job Order.</h1>
+          <p className="mt-3 text-sm text-neutral leading-relaxed">
+            Provide your production specifications and reference files to initiate a direct job order.
+          </p>
         </div>
 
-        {/* Step 1: Service Type */}
+        {/* Step Indicator */}
+        <div className="grid grid-cols-3 border border-paper/15 bg-surface">
+          {steps.map((label, i) => {
+            const active = step === i + 1;
+            const done = step > i + 1;
+            return (
+              <div
+                key={label}
+                className={`px-4 py-4 border-r last:border-r-0 border-paper/15 ${
+                  active ? 'border-b-2 border-b-signal bg-night' : ''
+                }`}
+              >
+                <span className={`text-xs uppercase ${active || done ? 'text-signal' : 'text-neutral'}`}>
+                  0{i + 1}
+                </span>
+                <p className={`mt-1 text-xs uppercase tracking-wider ${active ? 'text-paper' : 'text-neutral'}`}>
+                  {label}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Step 1 */}
         {step === 1 && (
-          <div className="space-y-5">
-            <div>
-              <label className="block text-sm font-semibold text-rokit-dark mb-2">Service Type *</label>
-              <select name="serviceType" value={form.serviceType} onChange={handleChange} className="form-input">
+          <div className="border border-paper/15 bg-surface p-6 md:p-8 space-y-6">
+            <label className="form-field">
+              <span>Service Type *</span>
+              <select
+                name="serviceType"
+                value={form.serviceType}
+                onChange={handleChange}
+                className="min-h-12 w-full border border-paper/25 bg-night px-3.5 py-3 text-xs text-paper focus:border-signal focus:outline-none"
+              >
                 <option value="">Select a service…</option>
-                {serviceTypes.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+                {serviceTypes.map((s) => (
+                  <option key={s.value} value={s.value}>{s.label}</option>
+                ))}
               </select>
-            </div>
-            <button onClick={handleNext} className="btn-primary">Continue →</button>
+            </label>
+            <button
+              type="button"
+              onClick={handleNext}
+              className="action-link min-h-12 bg-signal px-7 font-semibold text-night hover:bg-paper"
+            >
+              Continue <ArrowRight className="size-4" aria-hidden="true" />
+            </button>
           </div>
         )}
 
-        {/* Step 2: Details */}
+        {/* Step 2 */}
         {step === 2 && (
-          <div className="space-y-5">
-            <div>
-              <label className="block text-sm font-semibold text-rokit-dark mb-1">Project Description *</label>
-              <textarea name="description" value={form.description} onChange={handleChange} rows={4} className="form-input resize-none" placeholder="Describe what you need in detail…" />
+          <div className="border border-paper/15 bg-surface p-6 md:p-8 space-y-6">
+            <label className="form-field">
+              <span>Project Description *</span>
+              <textarea
+                name="description"
+                value={form.description}
+                onChange={handleChange}
+                rows={4}
+                placeholder="Describe what you need produced in detail…"
+              />
+            </label>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <label className="form-field">
+                <span>Width (cm)</span>
+                <input name="width" value={form.specs.width} onChange={handleSpec} placeholder="e.g. 300" />
+              </label>
+              <label className="form-field">
+                <span>Height (cm)</span>
+                <input name="height" value={form.specs.height} onChange={handleSpec} placeholder="e.g. 200" />
+              </label>
+              <label className="form-field">
+                <span>Quantity</span>
+                <input name="quantity" value={form.specs.quantity} onChange={handleSpec} placeholder="e.g. 10" />
+              </label>
+              <label className="form-field">
+                <span>Material</span>
+                <input name="material" value={form.specs.material} onChange={handleSpec} placeholder="e.g. Vinyl, Canvas, 350gsm" />
+              </label>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-rokit-dark mb-1">Width (cm)</label>
-                <input name="width" value={form.specs.width} onChange={handleSpec} className="form-input" placeholder="e.g. 300" />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-rokit-dark mb-1">Height (cm)</label>
-                <input name="height" value={form.specs.height} onChange={handleSpec} className="form-input" placeholder="e.g. 200" />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-rokit-dark mb-1">Quantity</label>
-                <input name="quantity" value={form.specs.quantity} onChange={handleSpec} className="form-input" placeholder="e.g. 10" />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-rokit-dark mb-1">Material</label>
-                <input name="material" value={form.specs.material} onChange={handleSpec} className="form-input" placeholder="e.g. Vinyl, Canvas" />
-              </div>
+
+            <div className="space-y-2">
+              <span className="text-xs uppercase text-neutral block">Reference Files (optional)</span>
+              <input
+                type="file"
+                multiple
+                accept="image/*,application/pdf"
+                onChange={(e) => setFiles(Array.from(e.target.files || []))}
+                className="block w-full border border-dashed border-paper/25 p-4 text-xs text-neutral file:mr-4 file:border-0 file:bg-signal file:px-4 file:py-2 file:text-xs file:font-semibold file:text-night"
+              />
+              <p className="text-xs text-neutral">Upload logos, artwork, or PDF briefs (max 10 MB each).</p>
             </div>
-            <div>
-              <label className="block text-sm font-semibold text-rokit-dark mb-1">Reference Files</label>
-              <input type="file" multiple accept="image/*,application/pdf" onChange={e => setFiles(Array.from(e.target.files))} className="text-sm text-rokit-body" />
-              <p className="text-xs text-gray-400 mt-1">Upload logos, reference images, or PDF briefs (max 10MB each).</p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <label className="form-field">
+                <span>Deposit Amount (₦)</span>
+                <input name="depositAmount" value={form.depositAmount} onChange={handleChange} placeholder="Leave blank if unknown" />
+              </label>
+              <label className="form-field">
+                <span>Estimated Total (₦)</span>
+                <input name="totalAmount" value={form.totalAmount} onChange={handleChange} placeholder="Leave blank if unknown" />
+              </label>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-rokit-dark mb-1">Deposit Amount (₦)</label>
-                <input name="depositAmount" value={form.depositAmount} onChange={handleChange} className="form-input" placeholder="Leave blank if unknown" />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-rokit-dark mb-1">Estimated Total (₦)</label>
-                <input name="totalAmount" value={form.totalAmount} onChange={handleChange} className="form-input" placeholder="Leave blank if unknown" />
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <button onClick={() => setStep(1)} className="btn-outline">← Back</button>
-              <button onClick={handleNext} className="btn-primary">Review Order →</button>
+
+            <div className="flex flex-wrap gap-4 pt-2">
+              <button
+                type="button"
+                onClick={() => setStep(1)}
+                className="action-link min-h-12 border border-paper/30 px-6 text-paper hover:border-signal hover:text-signal"
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" /> Back
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                className="action-link min-h-12 bg-signal px-7 font-semibold text-night hover:bg-paper"
+              >
+                Review Order <ArrowRight className="size-4" aria-hidden="true" />
+              </button>
             </div>
           </div>
         )}
 
         {/* Step 3a: Review */}
         {step === 3 && !clientSecret && (
-          <div className="space-y-6">
-            <div className="bg-rokit-tan p-5 space-y-3">
-              <h3 className="font-black text-rokit-dark text-lg">Order Summary</h3>
-              <div className="text-sm space-y-2 text-rokit-body">
-                <p><span className="font-semibold text-rokit-dark">Service:</span> {serviceTypes.find(s => s.value === form.serviceType)?.label}</p>
-                <p><span className="font-semibold text-rokit-dark">Description:</span> {form.description}</p>
-                {form.specs.width && <p><span className="font-semibold text-rokit-dark">Dimensions:</span> {form.specs.width}cm × {form.specs.height}cm</p>}
-                {form.specs.quantity && <p><span className="font-semibold text-rokit-dark">Quantity:</span> {form.specs.quantity}</p>}
-                {form.specs.material && <p><span className="font-semibold text-rokit-dark">Material:</span> {form.specs.material}</p>}
-                {form.depositAmount && <p><span className="font-semibold text-rokit-dark">Deposit:</span> ₦{Number(form.depositAmount).toLocaleString()}</p>}
-                {form.totalAmount && <p><span className="font-semibold text-rokit-dark">Estimated Total:</span> ₦{Number(form.totalAmount).toLocaleString()}</p>}
-                {files.length > 0 && <p><span className="font-semibold text-rokit-dark">Files:</span> {files.map(f => f.name).join(', ')}</p>}
+          <div className="border border-paper/15 bg-surface p-6 md:p-8 space-y-6">
+            <div className="border-l-2 border-signal pl-5 space-y-3">
+              <h2 className="font-display text-2xl text-paper">Order Summary</h2>
+              <div className="text-sm space-y-2 text-paper/80">
+                <p><span className="text-neutral uppercase text-xs mr-2">Service:</span> {serviceTypes.find((s) => s.value === form.serviceType)?.label}</p>
+                <p><span className="text-neutral uppercase text-xs mr-2">Description:</span> {form.description}</p>
+                {form.specs.width && <p><span className="text-neutral uppercase text-xs mr-2">Dimensions:</span> {form.specs.width}cm × {form.specs.height}cm</p>}
+                {form.specs.quantity && <p><span className="text-neutral uppercase text-xs mr-2">Quantity:</span> {form.specs.quantity}</p>}
+                {form.specs.material && <p><span className="text-neutral uppercase text-xs mr-2">Material:</span> {form.specs.material}</p>}
+                {form.depositAmount && <p><span className="text-neutral uppercase text-xs mr-2">Deposit:</span> ₦{Number(form.depositAmount).toLocaleString()}</p>}
+                {form.totalAmount && <p><span className="text-neutral uppercase text-xs mr-2">Estimated Total:</span> ₦{Number(form.totalAmount).toLocaleString()}</p>}
+                {files.length > 0 && <p><span className="text-neutral uppercase text-xs mr-2">Files:</span> {files.map((f) => f.name).join(', ')}</p>}
               </div>
             </div>
-            <div className="flex gap-3">
-              <button onClick={() => setStep(2)} className="btn-outline">← Back</button>
-              <button onClick={handleSubmitOrder} disabled={submitting} className="btn-primary">
+            <div className="flex flex-wrap gap-4">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="action-link min-h-12 border border-paper/30 px-6 text-paper hover:border-signal hover:text-signal"
+              >
+                <ArrowLeft className="size-4" aria-hidden="true" /> Back
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmitOrder}
+                disabled={submitting}
+                className="action-link min-h-12 bg-signal px-7 font-semibold text-night hover:bg-paper disabled:opacity-50"
+              >
                 {submitting ? 'Submitting…' : form.depositAmount ? 'Submit & Pay Deposit' : 'Submit Order'}
               </button>
             </div>
           </div>
         )}
 
-        {/* Step 3b: Payment */}
+        {/* Step 3b: Stripe Payment */}
         {step === 3 && clientSecret && (
-          <div>
-            <h3 className="font-black text-rokit-dark text-lg mb-4">Pay Deposit</h3>
-            <p className="text-rokit-body text-sm mb-6">Complete the payment below to confirm your order.</p>
+          <div className="border border-paper/15 bg-surface p-6 md:p-8 space-y-5">
+            <h2 className="font-display text-2xl text-paper">Pay Deposit</h2>
+            <p className="text-sm text-neutral">Complete the payment below to confirm your production order.</p>
             <Elements stripe={stripePromise} options={{ clientSecret }}>
               <PaymentStep clientSecret={clientSecret} onSuccess={handlePaymentSuccess} />
             </Elements>

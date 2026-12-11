@@ -1,7 +1,15 @@
 const mongoose = require('mongoose');
+const slugify = require('../utils/slugify');
 
 const portfolioSchema = new mongoose.Schema({
   title: { type: String, required: true, trim: true },
+  slug: { type: String, unique: true, sparse: true, trim: true },
+  subtitle: { type: String, trim: true },
+  summary: { type: String, trim: true },
+  discipline: { type: String, trim: true },
+  outcome: { type: String, trim: true },
+  year: { type: String, trim: true },
+  showOnHomepage: { type: Boolean, default: false },
   category: {
     type: String,
     required: true,
@@ -33,5 +41,12 @@ const portfolioSchema = new mongoose.Schema({
     image: { url: String, publicId: String },
   }],
 }, { timestamps: true });
+
+portfolioSchema.pre('save', function (next) {
+  if (!this.slug && this.title) {
+    this.slug = slugify(this.title) + '-' + String(this._id).slice(-5);
+  }
+  next();
+});
 
 module.exports = mongoose.model('Portfolio', portfolioSchema);

@@ -1,11 +1,7 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
-import Navbar from './components/layout/Navbar';
-import Footer from './components/layout/Footer';
 import V4Layout from './components/layout/V4Layout';
-import CookieBanner from './components/ui/CookieBanner';
-import CursorEffects from './components/ui/CursorEffects';
 
 // Exact Lovable V7 Routes (1:1 zero-deviation copies)
 import { Route as HomeRoute } from './routes/index';
@@ -26,7 +22,7 @@ import { Route as ShopRoute } from './routes/shop';
 import { Route as StartProjectRoute } from './routes/start-a-project';
 import { RokitNotFound } from './components/rokit-not-found';
 
-// Legacy / Portal / Auth / Admin pages
+// Utility / Solutions pages (migrated to V4Layout)
 import Terms from './pages/Terms';
 import Privacy from './pages/Privacy';
 import Cookies from './pages/Cookies';
@@ -41,8 +37,9 @@ import Register from './pages/auth/Register';
 import ForgotPassword from './pages/auth/ForgotPassword';
 import ResetPassword from './pages/auth/ResetPassword';
 
-// Portal
+// Portal (all inside V4Layout)
 import Dashboard from './pages/portal/Dashboard';
+import Profile from './pages/portal/Profile';
 import NewOrder from './pages/portal/NewOrder';
 import OrderDetail from './pages/portal/OrderDetail';
 import NewQuote from './pages/portal/NewQuote';
@@ -121,18 +118,6 @@ const AdminRoute = ({ children }) => {
   return children;
 };
 
-const MainLayout = () => (
-  <>
-    <CursorEffects />
-    <Navbar />
-    <main>
-      <Outlet />
-    </main>
-    <Footer />
-    <CookieBanner />
-  </>
-);
-
 export default function App() {
   return (
     <BrowserRouter>
@@ -176,27 +161,28 @@ export default function App() {
           <Route path="media-bridge" element={<MediaBridge />} />
         </Route>
 
-        {/* Utility / Auth / Portal Routes */}
+        {/* Unified V4Layout: Utility, Solutions, Auth, and All Client Portal Routes */}
         <Route element={<V4Layout />}>
           <Route path="/photo-enhancer" element={<PhotoEnhancer />} />
-          <Route path="/portal/quotes/new" element={<NewQuote />} />
+          <Route path="/solutions/ngo" element={<SolutionNGO />} />
+          <Route path="/solutions/sme" element={<SolutionSME />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
           <Route path="/cookies" element={<Cookies />} />
           <Route path="/health" element={<Health />} />
+
+          {/* Auth */}
           <Route path="/auth/login" element={<Login />} />
           <Route path="/auth/register" element={<Register />} />
           <Route path="/auth/forgot-password" element={<ForgotPassword />} />
           <Route path="/auth/reset-password/:token" element={<ResetPassword />} />
           <Route path="/login" element={<Navigate to="/auth/login" replace />} />
           <Route path="/register" element={<Navigate to="/auth/register" replace />} />
-          <Route path="/portal" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        </Route>
 
-        {/* Portal Action Routes */}
-        <Route element={<MainLayout />}>
-          <Route path="/solutions/ngo" element={<SolutionNGO />} />
-          <Route path="/solutions/sme" element={<SolutionSME />} />
+          {/* Client Portal */}
+          <Route path="/portal" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/portal/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+          <Route path="/portal/quotes/new" element={<NewQuote />} />
           <Route path="/portal/orders/new" element={<ProtectedRoute><NewOrder /></ProtectedRoute>} />
           <Route path="/portal/orders/:id" element={<ProtectedRoute><OrderDetail /></ProtectedRoute>} />
           <Route path="/portal/designs/new" element={<ProtectedRoute><NewDesign /></ProtectedRoute>} />

@@ -21,8 +21,14 @@ const discoverySteps = [
 ] as const;
 
 type DiscoveryKey = (typeof discoverySteps)[number]["key"];
-type AllowedType = "application/pdf" | "application/msword" | "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-const allowedTypes: readonly AllowedType[] = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+const allowedTypes = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
 const MAX_BYTES = 10_000_000;
 
 function sessionId() {
@@ -50,14 +56,16 @@ export function StartProjectExperience({ selected, onSelect, initialDetails = ""
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<DiscoveryKey, string>>({ problem: "", people: "", change: "", existing: "", timing: "" });
   const [fileName, setFileName] = useState("");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [details, setDetails] = useState(initialDetails);
-  const [contact, setContact] = useState({ name: "", email: "", organisation: "", consent: false });
+  const [contact, setContact] = useState({ name: "", email: "", organisation: "", consent: false, website: "" });
+  const formLoadedAtRef = useRef<number>(Date.now());
   const startedRef = useRef<string | null>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const statusRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { track("Viewed", "start_project_viewed"); }, []);
-  useEffect(() => { setError(""); setStatus("idle"); setStep(0); setFileName(""); }, [selected]);
+  useEffect(() => { setError(""); setStatus("idle"); setStep(0); setFileName(""); setSelectedFile(null); formLoadedAtRef.current = Date.now(); }, [selected]);
   useEffect(() => { if (status === "sent") statusRef.current?.focus(); }, [status]);
 
   const markStarted = () => {
@@ -94,15 +102,13 @@ export function StartProjectExperience({ selected, onSelect, initialDetails = ""
     const form = new FormData(event.currentTarget);
     if (form.get("consent") !== "on") { setError("Please confirm that rOKIt may use these details to respond."); setStatus("error"); return; }
 
-    let file: { name: string; type: AllowedType; base64: string } | undefined;
+    let fileToUpload: File | undefined;
     if (selected === "send-my-brief") {
-      const upload = form.get("document");
+      const upload = selectedFile || form.get("document");
       if (!(upload instanceof File) || upload.size === 0) { setError("Please attach your brief, specification or ToR."); setStatus("error"); return; }
-      if (upload.size > MAX_BYTES) { setError("Choose a PDF or Word document smaller than 10 MB."); setStatus("error"); return; }
-      if (!allowedTypes.includes(upload.type as AllowedType)) { setError("Choose a PDF or Word document (.pdf, .doc or .docx)."); setStatus("error"); return; }
-      setStatus("sending");
-      const base64 = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(",")[1] ?? ""); reader.onerror = () => reject(reader.error); reader.readAsDataURL(upload); });
-      file = { name: upload.name, type: upload.type as AllowedType, base64 };
+      if (upload.size > MAX_BYTES) { setError("Choose a file smaller than 10 MB."); setStatus("error"); return; }
+      if (upload.type && !allowedTypes.includes(upload.type)) { setError("Choose a PDF, Word document (.pdf, .doc, .docx) or image."); setStatus("error"); return; }
+      fileToUpload = upload;
     }
 
     setStatus("sending");
@@ -115,7 +121,9 @@ export function StartProjectExperience({ selected, onSelect, initialDetails = ""
         projectDetails: selected === "build-my-brief" ? undefined : String(form.get("projectDetails") ?? ""),
         discovery: selected === "build-my-brief" ? { problem: answers.problem, people: answers.people, change: answers.change, existing: answers.existing || undefined, timing: answers.timing || undefined } : undefined,
         consent: true,
-        file,
+        file: fileToUpload,
+        website: contact.website,
+        _formLoadedAt: formLoadedAtRef.current,
       } });
       track("Submitted", `start_project_${selected}_submitted`);
       setStatus("sent");
@@ -135,6 +143,11 @@ export function StartProjectExperience({ selected, onSelect, initialDetails = ""
     </fieldset>
 
     {selected ? <form key={selected} onSubmit={handleSubmit} onFocus={markStarted} noValidate={Boolean(discoveryStep)} className="mt-10 grid gap-6 md:grid-cols-2" aria-label={selected === "send-my-brief" ? "Send your brief, specification or ToR" : selected === "build-my-brief" ? "rOKIt Discovery" : "Project enquiry"}>
+      {/* Anti-bot honeypot field */}
+      <div aria-hidden="true" style={{ display: "none" }}>
+        <input type="text" name="website" tabIndex={-1} autoComplete="off" value={contact.website} onChange={(e) => setContact({ ...contact, website: e.target.value })} />
+      </div>
+
       {selected === "build-my-brief" ? <div className="col-span-full flex items-baseline justify-between gap-4 border-b border-paper/15 pb-4">
         <h2 ref={stepHeading} tabIndex={-1} className="font-display text-2xl outline-none md:text-3xl">rOKIt Discovery</h2>
         <p className="text-xs uppercase text-neutral" aria-live="polite">{onDetailsStep ? "Your details" : `Question ${step + 1} of ${discoverySteps.length}`}</p>
@@ -158,7 +171,7 @@ export function StartProjectExperience({ selected, onSelect, initialDetails = ""
         <label className="form-field"><span>Name</span><input name="name" value={contact.name} onChange={event => setContact({ ...contact, name: event.target.value })} required minLength={2} maxLength={120} autoComplete="name" /></label>
         <label className="form-field"><span>Email</span><input name="email" value={contact.email} onChange={event => setContact({ ...contact, email: event.target.value })} required type="email" maxLength={254} autoComplete="email" /></label>
         <label className="form-field md:col-span-2"><span>Organisation <small>(optional)</small></span><input name="organisation" value={contact.organisation} onChange={event => setContact({ ...contact, organisation: event.target.value })} maxLength={160} autoComplete="organization" /></label>
-        {selected === "send-my-brief" ? <label className="form-field md:col-span-2"><span>Brief, specification or ToR</span><span className="flex min-h-28 cursor-pointer items-center gap-3 border border-dashed border-paper/30 px-5 text-sm text-neutral focus-within:border-signal focus-within:outline focus-within:outline-2 focus-within:outline-signal hover:border-signal"><FileUp aria-hidden="true" /> <span className="min-w-0 break-words">{fileName || "Choose a PDF or Word file, up to 10 MB"}</span><input className="sr-only" name="document" type="file" required aria-describedby="upload-hint" onChange={(e) => setFileName(e.target.files?.[0]?.name ?? "")} accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" /></span><small id="upload-hint">Stored privately. Only rOKIt can open it — it is never published or added to any public library.</small></label> : null}
+        {selected === "send-my-brief" ? <label className="form-field md:col-span-2"><span>Brief, specification or ToR</span><span className="flex min-h-28 cursor-pointer items-center gap-3 border border-dashed border-paper/30 px-5 text-sm text-neutral focus-within:border-signal focus-within:outline focus-within:outline-2 focus-within:outline-signal hover:border-signal"><FileUp aria-hidden="true" /> <span className="min-w-0 break-words">{fileName || "Choose a PDF, Word file, or image, up to 10 MB"}</span><input className="sr-only" name="document" type="file" required aria-describedby="upload-hint" onChange={(e) => { const f = e.target.files?.[0] ?? null; setSelectedFile(f); setFileName(f?.name ?? ""); }} accept=".pdf,.doc,.docx,image/*,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" /></span><small id="upload-hint">Stored privately. Only rOKIt can open it — it is never published or added to any public library.</small></label> : null}
         <label className="col-span-full flex min-h-11 items-start gap-3 text-sm text-neutral"><input name="consent" checked={contact.consent} onChange={event => setContact({ ...contact, consent: event.target.checked })} type="checkbox" required className="mt-1 size-4 accent-signal" /><span>I agree that rOKIt may use these details to review and respond to this enquiry.</span></label>
       </> : null}
 

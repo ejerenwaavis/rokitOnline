@@ -5,10 +5,32 @@ const generateToken = require('../utils/generateToken');
 const { sendMail } = require('../config/email');
 const { resetPasswordEmail, mfaOtpEmail } = require('../utils/emailTemplates');
 
+const formatUserProfile = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  status: user.status || 'active',
+  phone: user.phone || '',
+  organisation: user.organisation || '',
+  jobTitle: user.jobTitle || '',
+  billingAddress: {
+    street: user.billingAddress?.street || '',
+    city: user.billingAddress?.city || '',
+    country: user.billingAddress?.country || '',
+  },
+  notificationPrefs: {
+    emailUpdates: user.notificationPrefs?.emailUpdates ?? true,
+    orderAlerts: user.notificationPrefs?.orderAlerts ?? true,
+  },
+  avatarUrl: user.avatarUrl || '',
+  createdAt: user.createdAt,
+});
+
 // POST /api/auth/register
 const register = async (req, res) => {
   try {
-    const { name, email, password, phone } = req.body;
+    const { name, email, password, phone, organisation } = req.body;
     if (!name || !email || !password)
       return res.status(400).json({ message: 'Name, email and password are required' });
 
@@ -16,10 +38,10 @@ const register = async (req, res) => {
     const exists = await User.findOne({ email: normalizedEmail });
     if (exists) return res.status(409).json({ message: 'Email already registered' });
 
-    const user = await User.create({ name, email: normalizedEmail, password, phone });
+    const user = await User.create({ name, email: normalizedEmail, password, phone, organisation });
     res.status(201).json({
-      _id: user._id, name: user.name, email: user.email,
-      role: user.role, token: generateToken(user._id),
+      ...formatUserProfile(user),
+      token: generateToken(user._id),
     });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -37,6 +59,10 @@ const login = async (req, res) => {
     const user = await User.findOne({ email: normalizedEmail });
     if (!user || !(await user.matchPassword(password)))
       return res.status(401).json({ message: 'Invalid credentials' });
+
+    if (user.status === 'suspended') {
+      return res.status(403).json({ message: 'Your account has been suspended. Please contact rOKIt support.' });
+    }
 
     // MFA: all accounts require a one-time email code
     const otp = String(crypto.randomInt(100000, 999999));
@@ -82,6 +108,9 @@ const verifyMfa = async (req, res) => {
 
     const user = await User.findById(decoded.id);
     if (!user) return res.status(401).json({ message: 'User not found.' });
+    if (user.status === 'suspended') {
+      return res.status(403).json({ message: 'Account suspended.' });
+    }
 
     if (!user.mfaOtpHash || !user.mfaOtpExpires || user.mfaOtpExpires < Date.now())
       return res.status(401).json({ message: 'Code has expired. Please log in again.' });
@@ -96,8 +125,8 @@ const verifyMfa = async (req, res) => {
     await user.save({ validateBeforeSave: false });
 
     res.json({
-      _id: user._id, name: user.name, email: user.email,
-      role: user.role, phone: user.phone, token: generateToken(user._id),
+      ...formatUserProfile(user),
+      token: generateToken(user._id),
     });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -106,7 +135,76 @@ const verifyMfa = async (req, res) => {
 
 // GET /api/auth/me
 const getMe = async (req, res) => {
-  res.json({ _id: req.user._id, name: req.user.name, email: req.user.email, role: req.user.role, phone: req.user.phone });
+  res.json(formatUserProfile(req.user));
+};
+
+// GET /api/auth/profile
+const getProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('-password');
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json(formatUserProfile(user));
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// PUT /api/auth/profile
+const updateProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const {
+      name,
+      phone,
+      organisation,
+      jobTitle,
+      billingAddress,
+      notificationPrefs,
+      currentPassword,
+      newPassword,
+    } = req.body;
+
+    if (name !== undefined && String(name).trim()) user.name = String(name).trim();
+    if (phone !== undefined) user.phone = String(phone).trim();
+    if (organisation !== undefined) user.organisation = String(organisation).trim();
+    if (jobTitle !== undefined) user.jobTitle = String(jobTitle).trim();
+
+    if (billingAddress && typeof billingAddress === 'object') {
+      user.billingAddress = {
+        street: String(billingAddress.street || '').trim(),
+        city: String(billingAddress.city || '').trim(),
+        country: String(billingAddress.country || '').trim(),
+      };
+    }
+
+    if (notificationPrefs && typeof notificationPrefs === 'object') {
+      user.notificationPrefs = {
+        emailUpdates: Boolean(notificationPrefs.emailUpdates),
+        orderAlerts: Boolean(notificationPrefs.orderAlerts),
+      };
+    }
+
+    if (newPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({ message: 'Current password is required to set a new password.' });
+      }
+      const isMatch = await user.matchPassword(currentPassword);
+      if (!isMatch) {
+        return res.status(401).json({ message: 'Current password is incorrect.' });
+      }
+      if (String(newPassword).length < 8) {
+        return res.status(400).json({ message: 'New password must be at least 8 characters.' });
+      }
+      user.password = newPassword;
+    }
+
+    await user.save();
+    res.json(formatUserProfile(user));
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
 };
 
 // POST /api/auth/forgot-password
@@ -116,7 +214,6 @@ const forgotPassword = async (req, res) => {
     if (!email) return res.status(400).json({ message: 'Email is required' });
 
     const user = await User.findOne({ email: String(email).toLowerCase().trim() });
-    // Always respond 200 so we don't reveal whether an account exists
     if (!user) return res.json({ message: 'If that email exists, a reset link has been sent.' });
 
     const token = crypto.randomBytes(32).toString('hex');
@@ -163,4 +260,13 @@ const resetPassword = async (req, res) => {
   }
 };
 
-module.exports = { register, login, verifyMfa, getMe, forgotPassword, resetPassword };
+module.exports = {
+  register,
+  login,
+  verifyMfa,
+  getMe,
+  getProfile,
+  updateProfile,
+  forgotPassword,
+  resetPassword,
+};

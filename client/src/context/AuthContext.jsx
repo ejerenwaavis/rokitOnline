@@ -68,6 +68,14 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateUser = (updatedFields) => {
+    setUser((prev) => {
+      const merged = { ...(prev || {}), ...updatedFields };
+      localStorage.setItem('rokit_user', JSON.stringify(merged));
+      return merged;
+    });
+  };
+
   const logout = () => {
     localStorage.removeItem('rokit_token');
     localStorage.removeItem('rokit_user');
@@ -78,7 +86,9 @@ export const AuthProvider = ({ children }) => {
   const isLoggedIn = () => !!user;
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, verifyMfa, register, logout, isAdmin, isLoggedIn }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, verifyMfa, register, updateUser, logout, isAdmin, isLoggedIn }}
+    >
       {children}
     </AuthContext.Provider>
   );

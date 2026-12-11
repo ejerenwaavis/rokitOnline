@@ -13,7 +13,7 @@ import { RokitSiteFooter } from "@/components/rokit-site-footer";
 import { RokitSiteHeader } from "@/components/rokit-site-header";
 import { Button } from "@/components/ui/button";
 import { ThinkingSequence } from "@/components/thinking-sequence";
-import { homepageProjects } from "@/lib/work-projects";
+import { mapPortfolioToWorkProject, type LiveWorkProject } from "@/lib/live-adapters";
 
 export const Route = createFileRoute("/")({
   head: () => ({ meta: [
@@ -84,6 +84,28 @@ function ProcessTeaser() {
 }
 
 function HomePage() {
+  const [liveProjects, setLiveProjects] = useState<LiveWorkProject[]>([]);
+  const [projectsLoaded, setProjectsLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/portfolio")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (!active) return;
+        const all = Array.isArray(data) ? data.map(mapPortfolioToWorkProject) : [];
+        const featured = all.filter((p) => p.homepage);
+        setLiveProjects((featured.length > 0 ? featured : all).slice(0, 6));
+      })
+      .catch(() => {
+        if (active) setLiveProjects([]);
+      })
+      .finally(() => {
+        if (active) setProjectsLoaded(true);
+      });
+    return () => { active = false; };
+  }, []);
+
   return (
     <div className="min-h-screen bg-night font-body text-paper selection:bg-signal selection:text-night">
       <RokitSiteHeader />
@@ -107,7 +129,7 @@ function HomePage() {
 
         <section className="bg-paper text-night"><div className="mx-auto max-w-site px-gutter py-section"><ProblemNavigator /></div></section>
 
-        <section className="homepage-work border-b border-paper/15"><div className="mx-auto max-w-site px-gutter py-section"><div className="section-heading"><div><SectionLabel>Made by <span className="normal-case">rOKIt</span></SectionLabel><p className="mt-5 max-w-[31ch] font-display text-2xl leading-relaxed md:text-3xl">Ideas are easy to describe. Here’s what happened when they had to work.</p></div><Link to="/work" className="action-link min-h-11 text-signal hover:text-paper">Explore Made by rOKIt <ArrowRight aria-hidden="true" /></Link></div><div className="homepage-projects mt-12"><ProjectGrid projects={homepageProjects} /></div></div></section>
+        <section className="homepage-work border-b border-paper/15"><div className="mx-auto max-w-site px-gutter py-section"><div className="section-heading"><div><SectionLabel>Made by <span className="normal-case">rOKIt</span></SectionLabel><p className="mt-5 max-w-[31ch] font-display text-2xl leading-relaxed md:text-3xl">Ideas are easy to describe. Here’s what happened when they had to work.</p></div><Link to="/work" className="action-link min-h-11 text-signal hover:text-paper">Explore Made by rOKIt <ArrowRight aria-hidden="true" /></Link></div><div className="homepage-projects mt-12">{projectsLoaded && liveProjects.length === 0 ? <p className="border-t border-paper/15 py-10 text-sm text-neutral">Published case studies will appear here once cleared from our production archive.</p> : <ProjectGrid projects={liveProjects} />}</div></div></section>
 
 
          <section className="homepage-services border-b border-paper/15"><div className="mx-auto max-w-site px-gutter py-section"><div className="grid grid-cols-12 gap-x-6 gap-y-10 border-b border-paper/15 pb-12"><div className="col-span-12 md:col-span-4"><SectionLabel>Services</SectionLabel><h2 className="mt-4 max-w-[12ch] font-display text-4xl md:text-5xl">What are you trying to make happen?</h2><p className="mt-8 text-xs uppercase text-neutral">The job decides what we bring.</p></div><ol className="service-needs col-span-12 border-t border-paper/15 md:col-span-7 md:col-start-6">{serviceNeeds.map(([need, discipline], index) => <li key={need}><span>0{index + 1}</span><strong>{need}</strong><small>{discipline}</small></li>)}</ol></div><ServicesSystem /><div className="mt-10 flex justify-end"><Link to="/what-we-do" className="action-link min-h-11 text-signal hover:text-paper">Explore Services <ArrowRight aria-hidden="true" /></Link></div></div></section>

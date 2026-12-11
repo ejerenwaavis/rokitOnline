@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDownRight, ChevronDown, LayoutDashboard, LogOut, Menu, Shield, User, X } from "lucide-react";
+import { ArrowDownRight, ChevronDown, LayoutDashboard, LogOut, Menu, Settings, Shield, User, X } from "lucide-react";
 
 import logoAsset from "@/assets/rokit-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
@@ -124,6 +124,14 @@ export function RokitSiteHeader() {
                   >
                     <LayoutDashboard className="size-3.5 text-signal" aria-hidden="true" />
                     Client Portal
+                  </Link>
+                  <Link
+                    to={"/portal/profile" as any}
+                    onClick={() => setAccountOpen(false)}
+                    className="flex min-h-10 items-center gap-2.5 px-3 text-xs text-paper transition-colors hover:bg-surface hover:text-signal"
+                  >
+                    <Settings className="size-3.5 text-signal" aria-hidden="true" />
+                    Profile &amp; Settings
                   </Link>
                   {admin && (
                     <Link
@@ -279,6 +287,13 @@ export function RokitSiteHeader() {
                   className="action-link min-h-11 justify-start text-paper hover:text-signal"
                 >
                   <LayoutDashboard className="size-3.5 text-signal" aria-hidden="true" /> Client Portal ({firstName})
+                </Link>
+                <Link
+                  to={"/portal/profile" as any}
+                  onClick={() => setMobileOpen(false)}
+                  className="action-link min-h-11 justify-start text-paper hover:text-signal"
+                >
+                  <Settings className="size-3.5 text-signal" aria-hidden="true" /> Profile &amp; Settings
                 </Link>
                 {admin && (
                   <Link
